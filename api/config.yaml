@@ -1,0 +1,15 @@
+project:
+  name: "Smart Energy Analytics"
+  description: "A FastAPI-based energy consumption forecasting and analytics system."
+
+model:
+  path: "src/models/energy_forecast.pkl"
+  input_features: ["temperature", "humidity", "wind_speed", "day_of_week", "hour"]
+  target: "energy_usage"
+
+logging:
+  level: "INFO"
+
+database:
+  type: "sqlite"
+  path: "data/energy_data.db"

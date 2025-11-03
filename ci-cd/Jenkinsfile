@@ -1,0 +1,36 @@
+pipeline {
+  agent any
+  environment {
+    AWS_ACCOUNT_ID = credentials('aws_account_id')
+    AWS_REGION = 'us-east-1'
+    ECR_REPO = "${env.AWS_ACCOUNT_ID}.dkr.ecr.${env.AWS_REGION}.amazonaws.com/seca-api"
+  }
+  stages {
+    stage('Checkout') { steps { checkout scm } }
+    stage('Build & Test') {
+      steps {
+        sh 'python -m pip install -r requirements.txt'
+        sh 'python -m pytest || true' // add tests later
+      }
+    }
+    stage('Docker Build & Push') {
+      steps {
+        sh '''
+          aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+          docker build -t seca-api:latest api/
+          docker tag seca-api:latest $ECR_REPO:latest
+          docker push $ECR_REPO:latest
+        '''
+      }
+    }
+    stage('Terraform Deploy') {
+      steps {
+        sh '''
+          cd infra
+          terraform init
+          terraform apply -auto-approve -var="s3_bucket_name=seca-models-yourunique"
+        '''
+      }
+    }
+  }
+}
